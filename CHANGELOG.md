@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The party frame is the size of your group again**, like Blizzard's: a 2-player party takes the room of 2, and the "Party" title sits over the players instead of over empty space. The Alignment option is gone (it only made sense with room for 5).
+- **New: Show When Solo** (Party Frames page, or `/drf solo`) keeps your own frame up while you're not in a group, so you can use the frames alone. Right-click it to unlock, move and resize.
+- The unlock outline now covers the frames that are shown, not a full 5-player party or 40-player raid (outside a raid, the raid outline still shows the full size as a placeholder).
+- Party pets stay under the players after sorting.
+
 ## 1.1.0 (2026-11-12)
 
 See at a glance who's missing your buffs, and icon sizes that finally do what the slider says.

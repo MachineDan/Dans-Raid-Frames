@@ -1,7 +1,7 @@
 -- Unlock / Lock mode for moving and resizing the Party or Raid frames.
 --
 -- Unlocking targets one frame group ("party" or "raid"). A thin outline ("mover") is drawn around
--- its full footprint, as if every slot were filled (5 party members / 40 raid members):
+-- the frames that are shown (ns.GetGroupSize; a full raid placeholder while no raid frame is shown):
 -- dragging the outline moves the real frames with pure C++ widget calls (ClearAllPoints / SetPoint),
 -- dragging the corner grip resizes the unit frames through the same StageSize / CommitChanges path
 -- as the sliders, and right-clicking the outline locks again. With Edit Mode, the dropped position is
@@ -57,12 +57,11 @@ local function GetContainer(mode)
     return (mode == "raid") and _G["CompactRaidFrameContainer"] or _G["CompactPartyFrame"]
 end
 
--- The group's full footprint (as if all 5 party / 40 raid slots were filled, see
--- ns.GetFullGroupSize), in unscaled screen pixels: left, top, width, height.
+-- The shown frames' footprint (see ns.GetGroupSize), in unscaled screen pixels: left, top, width, height.
 local function GetMoverBounds(mover)
     local container = GetContainer(mover.mode)
     local scale = container and container:GetEffectiveScale() or UIParent:GetEffectiveScale()
-    local w, h = ns.GetFullGroupSize(mover.mode)
+    local w, h = ns.GetGroupSize(mover.mode)
     w, h = w * scale, h * scale
 
     local left, top
@@ -197,14 +196,10 @@ local function StartResizing(mover)
     local target = GetTarget(mover.mode)
     local ts = target and target:GetEffectiveScale() or mover:GetEffectiveScale()
 
-    -- How many frames the full outline holds side by side and on top of each other:
-    -- 5 per group along the group's direction, and 8 groups for a full raid.
-    local groups = (mover.mode == "raid") and 8 or 1
-    if ns.GetProfile(mover.mode).useHorizontalGroups then
-        mover.countX, mover.countY = 5, groups
-    else
-        mover.countX, mover.countY = groups, 5
-    end
+    -- How many frames the outline holds side by side and on top of each other, so the corner
+    -- follows the cursor.
+    local _, _, countX, countY = ns.GetGroupSize(mover.mode)
+    mover.countX, mover.countY = countX, countY
     mover.startW, mover.startH = w, h
     mover.startCursorX, mover.startCursorY = GetCursorPosition()
     mover.lastCursorX, mover.lastCursorY = nil, nil

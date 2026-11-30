@@ -21,13 +21,6 @@ local ORIENTATION_OPTIONS = {
     { value = true,  label = "Horizontal" },
 }
 
--- Where the members sit inside the party frame's 5 slots (Top/Center/Bottom for vertical groups).
-local ALIGNMENT_OPTIONS = {
-    { value = 0, label = "Left / Top" },
-    { value = 1, label = "Center" },
-    { value = 2, label = "Right / Bottom" },
-}
-
 local SORT_OPTIONS = {
     { value = 0, label = "Role" },
     { value = 1, label = "Group" },
@@ -713,8 +706,19 @@ local function BuildModePanel(panel, mode)
     end)
     cbRaidStyle:SetPoint("TOPLEFT", visHeader, "BOTTOMLEFT", 0, -4)
 
+    -- Party only: Blizzard hides the party frame while you're not in a group.
+    local cbSolo
+    local rowAboveHint = cbRaidStyle
+    if not isRaid then
+        cbSolo = CreateStockCheckbox(panel, "Show When Solo", function(checked)
+            ns.SetSolo(checked)
+        end)
+        cbSolo:SetPoint("TOPLEFT", cbRaidStyle, "BOTTOMLEFT", 0, ROW_GAP)
+        rowAboveHint = cbSolo
+    end
+
     local moveHint = CreateMoveHint(panel)
-    moveHint:SetPoint("TOPLEFT", cbRaidStyle, "BOTTOMLEFT", 0, ROW_GAP)
+    moveHint:SetPoint("TOPLEFT", rowAboveHint, "BOTTOMLEFT", 0, ROW_GAP)
 
     -- Section 2: Layout & Appearance
     local layoutHeader = CreateSectionHeader(panel, "Layout & Appearance — " .. modeLabel)
@@ -728,19 +732,7 @@ local function BuildModePanel(panel, mode)
     end)
     orientDropdown:SetPoint("TOPLEFT", layoutHeader, "BOTTOMLEFT", 0, -4)
 
-    -- Party only: raid groups already lay out their own 5 slots.
-    local alignDropdown
     local rowAboveSort = orientDropdown
-    if not isRaid then
-        alignDropdown = CreateStockDropdown(panel, "Alignment", ALIGNMENT_OPTIONS, function()
-            local prof = ns.GetProfile(mode)
-            return prof and prof.alignment or 0
-        end, function(value)
-            SetModeOption("alignment", value)
-        end)
-        alignDropdown:SetPoint("TOPLEFT", orientDropdown, "BOTTOMLEFT", 0, ROW_GAP)
-        rowAboveSort = alignDropdown
-    end
 
     local sortDropdown = CreateStockDropdown(panel, "Sort Players By", SORT_OPTIONS, function()
         local prof = ns.GetProfile(mode)
@@ -873,8 +865,8 @@ local function BuildModePanel(panel, mode)
 
         cbRaidStyle:SetChecked(ns.db.showRaidFramesInGroups)
         orientDropdown:Refresh()
-        if alignDropdown then
-            alignDropdown:Refresh()
+        if cbSolo then
+            cbSolo:SetChecked(ns.db.showSolo)
         end
         sortDropdown:Refresh()
         templateDropdown:Refresh()

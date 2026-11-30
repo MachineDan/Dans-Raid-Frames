@@ -18,7 +18,6 @@ local PROFILE_DEFAULTS = {
     useHorizontalGroups = false,
     displayBorder = false,
     sortBy = 0, -- 0 = Role, 1 = Group, 2 = Alphabetical
-    alignment = 0, -- party only: 0 = Left/Top, 1 = Center, 2 = Right/Bottom within the 5 slots
     auraOrganizationType = 0, -- 0 = Legacy, 1 = Buffs Top, 2 = Buffs Bottom
     frameWidth = 72,
     frameHeight = 36,
@@ -32,12 +31,14 @@ local DEFAULTS = {
     selectedMode = "party", -- "party" or "raid"
     showRaidFramesInGroups = true,
     showMissingBuff = true, -- red-bordered class buff icon on members missing it (Buffs.lua)
+    showSolo = false, -- show the raid-style party frame (just you) while not in a group
 }
 
 local GLOBAL_KEYS = {
     selectedMode = true,
     showRaidFramesInGroups = true,
     showMissingBuff = true,
+    showSolo = true,
     partyPos = true,
     raidPos = true,
 }
@@ -263,8 +264,7 @@ local function SnapToPixels(size, frame)
     return math.max(1, math.floor(size * pixelsPerUnit + 0.5)) / pixelsPerUnit
 end
 
--- Frame-group sizes, shared by the layout code below and by the unlock-mode outline
--- (ns.GetFullGroupSize) so the outline always matches what a full group would look like.
+-- Frame-group sizes, shared by the layout code below and by the unlock-mode outline (ns.GetGroupSize).
 local function GetRaidGroupTitleHeight(groupFrame, groupName)
     local title = groupFrame and (groupFrame.title or _G[groupName .. "Title"])
     return (title and title.GetHeight and title:GetHeight()) or 14
@@ -276,14 +276,19 @@ local function GetRaidGroupSize(w, h, horiz, border, titleH)
         (horiz and h or (h * 5)) + titleH + (border and 12 or 2)
 end
 
--- The party container always has room for PARTY_SLOTS members.
-local function GetPartyContainerSize(w, h, horiz, border, titleH)
-    local padW = border and 14 or 0
-    local padH = border and 12 or 0
+-- The party frame is sized to the members it shows, the way Blizzard's CompactRaidGroup_UpdateLayout
+-- does it (title on top, border adds 4 px horizontally / 8 x 2 px vertically), so its "Party" title
+-- always sits over the members and a 2-player group takes the room of 2.
+local function GetPartyContainerSize(w, h, horiz, border, titleH, count)
+    count = math.max(1, count or 1)
     if horiz then
-        return w * PARTY_SLOTS + padW, h + titleH + 4 + padH
+        return w * count + (border and 4 or 0), h + titleH
     end
-    return w + padW, h * PARTY_SLOTS + titleH + 4 + padH
+    return w + (border and 8 or 0), h * count + titleH + (border and 2 or 0)
+end
+
+local function GetPartyTitleHeight(cpf)
+    return (cpf and cpf.title and cpf.title.GetHeight and cpf.title:GetHeight()) or 0
 end
 
 local function ApplyLiveToRaidFrames(w, h, horiz, border, alpha)
@@ -496,7 +501,8 @@ local function ApplyLiveToAllFrames()
     elseif inParty then
         cpf:SetShown(enabled)
     else
-        cpf:SetShown(partyUnlocked and enabled)
+        -- Solo: Blizzard hides it; show just you if asked to (or while positioning it).
+        cpf:SetShown((partyUnlocked or ns.db.showSolo) and enabled and true or false)
     end
 
     -- 2. Collect and sort CompactPartyFrameMember1..5 using C++ GetAttribute("unit")
@@ -535,7 +541,8 @@ local function ApplyLiveToAllFrames()
         return a.index < b.index
     end)
 
-    -- 3. Resize and anchor the sorted member frames using pure C++ widget methods.
+    -- 3. Resize and anchor the sorted member frames like Blizzard's own layout: the first one at the
+    -- top (centered for vertical groups, left for horizontal), under the title, the rest chained on.
     local numShown = 0
     for pos, item in ipairs(entries) do
         if item.exists or item.frame:IsShown() then
@@ -546,27 +553,17 @@ local function ApplyLiveToAllFrames()
         numShown = 1
     end
 
-    local titleH = (cpf.title and cpf.title:IsShown() and cpf.title:GetHeight()) or 0
-    local firstX = border and 7 or 0
-    local firstY = -(titleH + (border and 5 or 0))
-
-    -- The container always has room for a full group of 5, so it keeps the same size (and stays
-    -- where Edit Mode centered it) whoever is in the group; alignment places the members inside.
-    local emptySlots = PARTY_SLOTS - numShown
-    local alignment = partyProf.alignment or 0
-    local shift = (alignment == 1 and emptySlots / 2) or (alignment == 2 and emptySlots) or 0
-    if horiz then
-        firstX = firstX + shift * w
-    else
-        firstY = firstY - shift * h
-    end
-
+    local titleH = GetPartyTitleHeight(cpf)
     for pos, item in ipairs(entries) do
         local member = item.frame
         member:SetSize(w, h)
         member:ClearAllPoints()
         if pos == 1 then
-            member:SetPoint("TOPLEFT", cpf, "TOPLEFT", firstX, firstY)
+            if horiz then
+                member:SetPoint("TOPLEFT", cpf, "TOPLEFT", 0, -titleH)
+            else
+                member:SetPoint("TOP", cpf, "TOP", 0, -titleH)
+            end
         else
             local prev = entries[pos - 1].frame
             if horiz then
@@ -577,21 +574,59 @@ local function ApplyLiveToAllFrames()
         end
     end
 
-    -- 4. Update CompactPartyFrame container size & border frame
-    cpf:SetSize(GetPartyContainerSize(w, h, horiz, border, titleH))
-
+    -- 4. Border around the shown members (Blizzard's offsets), then the container size.
+    local width, height = GetPartyContainerSize(w, h, horiz, border, titleH, numShown)
     local borderFrame = cpf.borderFrame or _G["CompactPartyFrameBorderFrame"]
+    local borderShown = false
     if borderFrame then
         DisableMouseOnDecoration(borderFrame)
         if border and entries[1] and entries[numShown] then
             borderFrame:ClearAllPoints()
-            borderFrame:SetPoint("TOPLEFT", entries[1].frame, "TOPLEFT", -7, 5)
-            borderFrame:SetPoint("BOTTOMRIGHT", entries[numShown].frame, "BOTTOMRIGHT", 7, -7)
+            borderFrame:SetPoint("TOPLEFT", entries[1].frame, "TOPLEFT", -2, 2)
+            borderFrame:SetPoint("BOTTOMRIGHT", entries[numShown].frame, "BOTTOMRIGHT", 2, -3)
             borderFrame:SetShown(true)
+            borderShown = true
         else
             borderFrame:SetShown(false)
         end
     end
+
+    -- 5. Pet frames (when Blizzard shows party pets) go under the members, as in
+    -- CompactPartyFrameMixin:UpdateLayout, but following our sorted order.
+    local pets = cpf.petUnitFrames
+    if type(pets) == "table" and entries[1] then
+        local anchor = borderShown and borderFrame or (horiz and entries[1].frame or entries[numShown].frame)
+        local firstPet = true
+        for _, pet in ipairs(pets) do
+            pet:ClearAllPoints()
+            if horiz then
+                if firstPet then
+                    pet:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT")
+                else
+                    pet:SetPoint("LEFT", anchor, "RIGHT")
+                end
+            else
+                pet:SetPoint("TOP", anchor, "BOTTOM")
+            end
+            if pet:IsShown() then
+                if horiz then
+                    if firstPet then
+                        height = height + pet:GetHeight()
+                    end
+                else
+                    width = math.max(width, pet:GetWidth())
+                    height = height + pet:GetHeight()
+                end
+                if firstPet and borderShown then
+                    height = height + (horiz and 8 or 5)
+                end
+                anchor = pet
+                firstPet = false
+            end
+        end
+    end
+
+    cpf:SetSize(width, height)
 end
 
 local RAID_GROUPS = 8
@@ -614,21 +649,13 @@ local function RaidUsesCombinedFrames()
     return false
 end
 
--- Width and height of a full group (5 party members, or 8 raid groups of 5) laid out the way
--- ApplyLiveVisuals would, measured from the container's top-left corner, in the frames' own units.
--- Unlock mode outlines this so you see the whole footprint, not just who's in the group right now.
-function ns.GetFullGroupSize(mode)
-    local w, h, horiz, border = ResolveLiveProfile(ns.GetProfile(mode), ns.GetSizeRanges())
-    -- Same whole-pixel rounding as the layout code, so the outline matches the drawn frames.
-    local container = (mode == "raid") and _G["CompactRaidFrameContainer"] or _G["CompactPartyFrame"]
+-- Width and height of a full raid (8 groups of 5) laid out the way ApplyLiveVisuals would, measured
+-- from the container's top-left corner. Used as a placeholder outline while no raid frame is shown.
+local function GetFullRaidSize()
+    local container = _G["CompactRaidFrameContainer"]
+    local w, h, horiz, border = ResolveLiveProfile(ns.GetProfile("raid"), ns.GetSizeRanges())
     w, h = SnapToPixels(w, container), SnapToPixels(h, container)
     local gaps = SnapToPixels(RAID_GROUP_GAP, container) * (RAID_GROUPS - 1)
-
-    if mode ~= "raid" then
-        local cpf = container
-        local titleH = (cpf and cpf.title and cpf.title:IsShown() and cpf.title:GetHeight()) or 0
-        return GetPartyContainerSize(w, h, horiz, border, titleH)
-    end
 
     if RaidUsesCombinedFrames() then
         -- Rows (horizontal) or columns (vertical) of 5, RAID_GROUP_GAP between each block of 5.
@@ -645,6 +672,72 @@ function ns.GetFullGroupSize(mode)
         return groupW, groupH * RAID_GROUPS + gaps
     end
     return groupW * RAID_GROUPS + gaps, groupH
+end
+
+-- Bottom-right corner of the shown raid unit frames, measured from the container's top-left corner.
+local function GetShownRaidExtent(container)
+    local left, top = container:GetLeft(), container:GetTop()
+    if not (left and top) then
+        return nil
+    end
+    local maxRight, minBottom
+    local function Add(f)
+        if f and f:IsVisible() then
+            local r, b = f:GetRight(), f:GetBottom()
+            if r and b then
+                maxRight = math.max(maxRight or r, r)
+                minBottom = math.min(minBottom or b, b)
+            end
+        end
+    end
+    for g, groupName in ipairs(RAID_GROUP_NAMES) do
+        local groupFrame = _G[groupName]
+        if groupFrame and groupFrame:IsVisible() then
+            for _, memberName in ipairs(RAID_GROUP_MEMBER_NAMES[g]) do
+                Add(_G[memberName])
+            end
+            local bf = groupFrame.borderFrame or _G[groupName .. "BorderFrame"]
+            if bf and bf:IsVisible() then
+                Add(bf)
+            end
+        end
+    end
+    for _, name in ipairs(RAID_FRAME_NAMES) do
+        Add(_G[name])
+    end
+    if not maxRight then
+        return nil
+    end
+    return maxRight - left, top - minBottom
+end
+
+-- What the unlock-mode outline covers, measured from the container's top-left corner in the frames'
+-- own units, plus how many frames sit side by side / on top of each other (for the resize grip):
+-- the frames actually shown, like Blizzard's own frames (a 2-player party is 2 frames big).
+-- Raid frames outside a raid fall back to a full 40-player placeholder.
+function ns.GetGroupSize(mode)
+    local w, h, horiz, border = ResolveLiveProfile(ns.GetProfile(mode), ns.GetSizeRanges())
+    local width, height
+    if mode == "raid" then
+        local container = _G["CompactRaidFrameContainer"]
+        if container then
+            width, height = GetShownRaidExtent(container)
+        end
+        if not width then
+            width, height = GetFullRaidSize()
+        end
+    else
+        local cpf = _G["CompactPartyFrame"]
+        if cpf and cpf:IsShown() and cpf:GetWidth() > 0 then
+            width, height = cpf:GetWidth(), cpf:GetHeight()
+        else
+            local sw, sh = SnapToPixels(w, cpf), SnapToPixels(h, cpf)
+            width, height = GetPartyContainerSize(sw, sh, horiz, border, GetPartyTitleHeight(cpf), 1)
+        end
+    end
+    local countX = math.max(1, math.floor(width / w + 0.5))
+    local countY = math.max(1, math.floor(height / h + 0.5))
+    return width, height, countX, countY
 end
 
 function ns.ApplyLiveVisuals()
@@ -1019,6 +1112,19 @@ function ns.SetEnabled(value)
     ns.Print("Show raid frames in groups: " .. OnOff(ns.db.showRaidFramesInGroups))
 end
 
+function ns.SetSolo(value)
+    ns.db.showSolo = value and true or false
+    ns.ApplyLiveVisuals()
+    if InCombatLockdown() then
+        ns.Print("Show when solo: " .. OnOff(ns.db.showSolo) .. " (applies after combat)")
+    else
+        ns.Print("Show when solo: " .. OnOff(ns.db.showSolo))
+    end
+    if ns.RefreshOptions then
+        ns.RefreshOptions()
+    end
+end
+
 function ns.SetOption(key, value)
     if GLOBAL_KEYS[key] then
         ns.db[key] = value
@@ -1155,6 +1261,7 @@ local function Initialize()
             DansRaidFramesDB[mode] = {}
         end
         local prof = DansRaidFramesDB[mode]
+        prof.alignment = nil -- the party frame now fits its members like Blizzard's, nothing to align
         for key, defaultVal in pairs(PROFILE_DEFAULTS) do
             if prof[key] == nil then
                 if DansRaidFramesDB[key] ~= nil then
@@ -1209,6 +1316,7 @@ local HELP_LINES = {
     "|cffffd100/drf unlock|r [party|raid] - unlock frames to move them (same as the right-click menu)",
     "|cffffd100/drf lock|r - lock the frames again",
     "|cffffd100/drf on|r | |cffffd100off|r | |cffffd100toggle|r - show raid-style frames in groups",
+    "|cffffd100/drf solo|r - show your party frame while not in a group (toggle)",
     "|cffffd100/drf width|r <n> | |cffffd100height|r <n> | |cffffd100size|r <w> <h>"
         .. " - frame size, for the Party or Raid page you used last",
     "|cffffd100/drf reset|r - reset that page's settings to defaults",
@@ -1309,6 +1417,8 @@ local function HandleSlash(msg)
         ns.SetEnabled(false)
     elseif cmd == "toggle" then
         ns.SetEnabled(not ns.db.showRaidFramesInGroups)
+    elseif cmd == "solo" then
+        ns.SetSolo(not ns.db.showSolo)
     elseif cmd == "unlock" or cmd == "move" then
         ns.SetUnlocked(true, arg1)
     elseif cmd == "lock" then

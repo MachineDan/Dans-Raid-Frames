@@ -14,9 +14,9 @@ Dan's Raid Frames doesn't replace the default frames. It gives you one place to 
   orientation, sort order, aura layout, border, width, height, opacity, and big defensive, buff and icon sizes.
 - **Live preview:** frames resize on screen while you drag a slider, and a 1:1 preview shows the result.
 - **Move and resize from the frames:** right-click a party or raid frame and choose **Unlock Frames**.
-  An outline shows the full group (5 party slots, or a full 40-player raid). Drag it to move, drag its corner to resize.
-- **Party alignment:** the party frame always has room for 5, and you choose whether members sit
-  left, centered or right (top, center or bottom when vertical). A 2-player group stays centered.
+  An outline shows the frames on screen. Drag it to move, drag its corner to resize.
+- **Stock-sized party frame:** like Blizzard's, it's as big as your group (2 players take the room of 2).
+- **Show when solo:** optionally keep your own frame up while you're not in a group.
 - **Works with Edit Mode:** settings and positions are saved into your active Edit Mode layout,
   so Edit Mode and Dan's Raid Frames always agree.
 - **Icons that scale with your frames:** buff and debuff icons keep their size relative to the frame,
@@ -48,7 +48,7 @@ or by left-clicking the addon in the minimap's addon menu.
 3. Right-click the outline to lock them again.
 
 Frames lock automatically when you enter combat.
-While solo, use `/drf unlock` or right-click the addon in the minimap's addon menu.
+While solo, turn on **Show When Solo** (Party Frames page, or `/drf solo`) and right-click your frame, or use `/drf unlock`.
 
 ### Slash commands
 
@@ -58,6 +58,7 @@ While solo, use `/drf unlock` or right-click the addon in the minimap's addon me
 | `/drf unlock [party\|raid]` | Unlock frames to move them (same as the right-click menu) |
 | `/drf lock` | Lock the frames again |
 | `/drf on` / `off` / `toggle` | Show raid-style frames in groups |
+| `/drf solo` | Show your party frame while not in a group (toggle) |
 | `/drf width <n>` / `height <n>` / `size <w> <h>` | Frame size, for the Party or Raid page you used last |
 | `/drf reset` | Reset that page's settings to defaults |
 | `/drf resetpos` | Put the frames back in their default spot (with Edit Mode, use its **Reset Position**) |
