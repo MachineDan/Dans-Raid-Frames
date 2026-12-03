@@ -186,6 +186,23 @@ Expect(Icons(2) == "wisdom", "after casting Wisdom the marker suggests Wisdom, g
 eventFrame.onEvent(eventFrame, "SPELLS_CHANGED")
 Expect(Icons(2) == "wisdom", "last cast survives a spell list update, got " .. Icons(2))
 
+-- Solo with Show When Solo: only your own frame is up, and it gets marked when you lack your buff.
+IsInGroup = function() return false end
+for i = 2, 5 do _G["CompactPartyFrameMember" .. i].shown = false end
+units.player.buffs = {}
+ns.UpdateBuffMarkers()
+Expect(Icons(1) == "wisdom", "solo, unbuffed: your own frame is marked, got " .. Icons(1))
+Expect(not Shown(2), "solo: hidden frames stay unmarked")
+units.player.buffs = { ["Blessing of Wisdom"] = "player" }
+ns.UpdateBuffMarkers()
+Expect(not Shown(1), "solo, buffed: no marker")
+_G.CompactPartyFrameMember1.shown = false
+units.player.buffs = {}
+ns.UpdateBuffMarkers()
+Expect(not Shown(1), "solo with the frame hidden: no marker")
+IsInGroup = function() return true end
+for i = 1, 5 do _G["CompactPartyFrameMember" .. i].shown = true end
+
 -- Classes without a long buff do nothing.
 class, known = "WARRIOR", {}
 eventFrame.onEvent(eventFrame, "SPELLS_CHANGED")

@@ -248,7 +248,9 @@ local function UpdateList(names, mode)
 end
 
 function ns.UpdateBuffMarkers()
-    if not ns.db or not ns.db.showMissingBuff or not myBuffs or #myBuffs == 0 or not IsInGroup() then
+    -- No IsInGroup() check: with Show When Solo your own frame is up alone and should be marked too.
+    -- Hidden unit frames are skipped in UpdateList, so nothing shows when the frames are hidden.
+    if not ns.db or not ns.db.showMissingBuff or not myBuffs or #myBuffs == 0 then
         HideAll()
         return
     end

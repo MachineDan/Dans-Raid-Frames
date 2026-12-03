@@ -6,6 +6,7 @@
 - **New: Show When Solo** (Party Frames page, or `/drf solo`) keeps your own frame up while you're not in a group, so you can use the frames alone. Right-click it to unlock, move and resize.
 - The unlock outline now covers the frames that are shown, not a full 5-player party or 40-player raid (outside a raid, the raid outline still shows the full size as a placeholder).
 - Party pets stay under the players after sorting.
+- The missing buff marker now also shows on your own frame while you're solo with Show When Solo on (it only worked in a group before).
 
 ## 1.1.0 (2026-11-12)
 
