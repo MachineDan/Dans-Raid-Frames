@@ -184,6 +184,8 @@ Eq(printed[#printed]:find("would send to PARTY", 1, true) ~= nil, true, "test pr
 C_ChatInfo.SendChatMessage = function() events.scripts.OnEvent(events, "ADDON_ACTION_BLOCKED", "DansRaidFrames") end
 DoubleClick(PlayerFrame)
 Eq(DansRaidFramesDB.needMana.log[#DansRaidFramesDB.needMana.log].result, "blocked", "blocked send logged")
+Eq(((DansRaidFramesDB.needMana.log[#DansRaidFramesDB.needMana.log].state or ""):find("combat=", 1, true)) ~= nil, true, "blocked send logs the game state")
+Eq((printed[#printed]:find("Type it in chat yourself", 1, true)) ~= nil, true, "blocked: player-facing advice")
 
 -- other clients: no issecretvalue / C_ChatInfo / C_Secrets, plain SendChatMessage
 issecretvalue, C_ChatInfo, C_Secrets = nil, nil, nil

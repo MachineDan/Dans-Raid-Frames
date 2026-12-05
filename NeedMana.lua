@@ -62,6 +62,27 @@ local function Log(entry)
     while #cfg.log > LOG_MAX do table.remove(cfg.log, 1) end
 end
 
+-- Game state at a refused send, kept in the log so a "blocked" can be explained later.
+local function RestrictionActive(name)
+    local RA, types = _G.C_RestrictedActions, Enum and Enum.AddOnRestrictionType
+    if not (RA and RA.IsAddOnRestrictionActive and types and types[name] ~= nil) then return nil end
+    local ok, active = pcall(RA.IsAddOnRestrictionActive, types[name])
+    return ok and active == true
+end
+function NM.StateSnapshot()
+    local parts = { "combat=" .. tostring(InCombatLockdown and InCombatLockdown()) }
+    for _, name in ipairs({ "Combat", "Encounter", "ChallengeMode", "Chat" }) do
+        local v = RestrictionActive(name)
+        if v ~= nil then parts[#parts + 1] = name .. "=" .. tostring(v) end
+    end
+    local CI = _G.C_ChatInfo
+    if CI and CI.InChatMessagingLockdown then
+        local ok, v = pcall(CI.InChatMessagingLockdown)
+        parts[#parts + 1] = "chatLockdown=" .. tostring(ok and v)
+    end
+    return table.concat(parts, " ")
+end
+
 -- Chat channel for the group we're in, or nil when solo.
 function NM.GroupChannel()
     if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
@@ -122,9 +143,12 @@ function NM.Announce()
     local ok, err = pcall(send, msg, channel)
     sending = false
     local result = (not ok and "error") or (blocked and "blocked") or "sent"
-    Log({ result = result, channel = channel, msg = msg, err = (not ok) and tostring(err) or nil })
-    if result ~= "sent" then
-        Say("the game refused the message (" .. result .. ").")
+    Log({ result = result, channel = channel, msg = msg, err = (not ok) and tostring(err) or nil,
+        state = (result ~= "sent") and NM.StateSnapshot() or nil })
+    if result == "blocked" then
+        Say("the game didn't let an addon post that just now (it blocks addon chat in some fights). Type it in chat yourself this time.")
+    elseif result ~= "sent" then
+        Say("couldn't post the message. Type it in chat yourself this time.")
     end
     return result
 end
