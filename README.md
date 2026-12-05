@@ -23,6 +23,9 @@ Dan's Raid Frames doesn't replace the default frames. It gives you one place to 
   so bigger frames get bigger icons.
 - **Missing class buff marker:** Blizzard's frames hide long class buffs like Fortitude, so anyone
   missing yours (Priest, Mage, Druid, Paladin) gets that buff's icon with a red border. Hidden in combat.
+- **Ask for mana** (off by default): double-click your own frame in a group while low on mana and it
+  tells the group how much you have left (below a threshold you set, 20% by default). Inside dungeons the game
+  hides your mana from addons, so it just says "I need mana!". Replaces the separate Dan's Need Mana addon.
 - **Shortcut to Blizzard's Raid Frame options** (power bars, class colors, debuffs, health text…),
   so those aren't duplicated.
 
@@ -59,6 +62,7 @@ While solo, turn on **Show When Solo** (Party Frames page, or `/drf solo`) and r
 | `/drf lock` | Lock the frames again |
 | `/drf on` / `off` / `toggle` | Show raid-style frames in groups |
 | `/drf solo` | Show your party frame while not in a group (toggle) |
+| `/drf mana [on\|off\|<percent>\|test]` | Ask-for-mana option: turn it on or off, set the threshold, or show what it would send |
 | `/drf width <n>` / `height <n>` / `size <w> <h>` | Frame size, for the Party or Raid page you used last |
 | `/drf reset` | Reset that page's settings to defaults |
 | `/drf resetpos` | Put the frames back in their default spot (with Edit Mode, use its **Reset Position**) |

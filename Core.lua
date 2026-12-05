@@ -1317,6 +1317,7 @@ local HELP_LINES = {
     "|cffffd100/drf lock|r - lock the frames again",
     "|cffffd100/drf on|r | |cffffd100off|r | |cffffd100toggle|r - show raid-style frames in groups",
     "|cffffd100/drf solo|r - show your party frame while not in a group (toggle)",
+    "|cffffd100/drf mana|r [on|off|<percent>|test] - double-click your own frame to ask the group for mana",
     "|cffffd100/drf width|r <n> | |cffffd100height|r <n> | |cffffd100size|r <w> <h>"
         .. " - frame size, for the Party or Raid page you used last",
     "|cffffd100/drf reset|r - reset that page's settings to defaults",
@@ -1419,6 +1420,8 @@ local function HandleSlash(msg)
         ns.SetEnabled(not ns.db.showRaidFramesInGroups)
     elseif cmd == "solo" then
         ns.SetSolo(not ns.db.showSolo)
+    elseif cmd == "mana" then
+        ns.NeedManaSlash(arg1)
     elseif cmd == "unlock" or cmd == "move" then
         ns.SetUnlocked(true, arg1)
     elseif cmd == "lock" then

@@ -630,8 +630,30 @@ local function BuildRootPanel(panel)
     end)
     cbRaidStyle:SetPoint("TOPLEFT", visHeader, "BOTTOMLEFT", 0, -4)
 
+    -- Double-click your own frame to ask the group for mana (NeedMana.lua). Off by default.
+    local cbMana = CreateStockCheckbox(panel, "Double-click your own frame to ask for mana", function(checked)
+        if ns.NeedMana then
+            ns.NeedMana.SetEnabled(checked)
+        end
+    end)
+    cbMana:SetPoint("TOPLEFT", cbRaidStyle, "BOTTOMLEFT", 0, ROW_GAP)
+
+    local manaDesc = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    manaDesc:SetPoint("TOPLEFT", cbMana, "BOTTOMLEFT", 8, -2)
+    manaDesc:SetWidth(LEFT_COL_WIDTH - 20)
+    manaDesc:SetJustifyH("LEFT")
+    manaDesc:SetText("In a group, double-click your own frame while low on mana and it tells the group how much you have left. Inside dungeons the game hides the amount, so it just says \"I need mana!\".")
+
+    local manaSlider = CreateStockSlider(panel, "Ask When Mana Is Below", "%", function(value)
+        if ns.NeedMana then
+            ns.NeedMana.SetThreshold(value)
+        end
+    end)
+    manaSlider:SetPoint("TOPLEFT", manaDesc, "BOTTOMLEFT", -8, -4)
+    manaSlider:SetRange(5, 95, 5)
+
     local moveHint = CreateMoveHint(panel)
-    moveHint:SetPoint("TOPLEFT", cbRaidStyle, "BOTTOMLEFT", 0, ROW_GAP)
+    moveHint:SetPoint("TOPLEFT", manaSlider, "BOTTOMLEFT", 0, ROW_GAP)
 
     local profilesHeader = CreateSectionHeader(panel, "Frame Profiles (Expand [+] on Left Sidebar to Edit)")
     profilesHeader:SetPoint("TOPLEFT", moveHint, "BOTTOMLEFT", 0, -8)
@@ -650,6 +672,11 @@ local function BuildRootPanel(panel)
             return
         end
         cbRaidStyle:SetChecked(ns.db.showRaidFramesInGroups)
+        if ns.NeedMana then
+            local cfg = ns.NeedMana.GetConfig()
+            cbMana:SetChecked(cfg.enabled)
+            manaSlider:SetValueSilently(math.max(5, math.min(95, math.floor(cfg.threshold / 5 + 0.5) * 5)))
+        end
         self:UpdatePreview()
     end
 
