@@ -25,7 +25,7 @@ Dan's Raid Frames doesn't replace the default frames. It gives you one place to 
   missing yours (Priest, Mage, Druid, Paladin) gets that buff's icon with a red border. Hidden in combat.
 - **Ask for mana** (off by default): double-click your own frame in a group while low on mana and it
   tells the group how much you have left (below a threshold you set, 20% by default). Inside dungeons the game
-  hides your mana from addons, so it just says "I need mana!". Replaces the separate Dan's Need Mana addon.
+  hides your mana from addons, so it just says "I need mana!".
 - **Shortcut to Blizzard's Raid Frame options** (power bars, class colors, debuffs, health text…),
   so those aren't duplicated.
 

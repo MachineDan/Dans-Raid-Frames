@@ -1,13 +1,38 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-09)
 
-- **New: ask for mana** (off by default). Turn on "Double-click your own frame to ask for mana" on the main options page: in a group, double-click your own player, party or raid frame while low on mana and the group gets "I need mana! 15% left (1234 / 8200)" in Instance, Raid or Party chat. The threshold (20% by default) is on the same page. Inside dungeons the game hides your current mana, so it sends a plain "I need mana!". Commands: `/drf mana on|off|<percent>|test`. This is Dan's Need Mana built in: if that addon is still enabled, it keeps doing the job and this prints a note at login; disable it to use the built-in one.
-- **The party frame is the size of your group again**, like Blizzard's: a 2-player party takes the room of 2, and the "Party" title sits over the players instead of over empty space. The Alignment option is gone (it only made sense with room for 5).
-- **New: Show When Solo** (Party Frames page, or `/drf solo`) keeps your own frame up while you're not in a group, so you can use the frames alone. Right-click it to unlock, move and resize.
-- The unlock outline now covers the frames that are shown, not a full 5-player party or 40-player raid (outside a raid, the raid outline still shows the full size as a placeholder).
-- Party pets stay under the players after sorting.
-- The missing buff marker now also shows on your own frame while you're solo with Show When Solo on (it only worked in a group before).
+A party frame the size of your group, your own frame while solo, and a quick way to ask for mana.
+
+### New: Show When Solo
+Blizzard hides the party frame when you're not in a group. Turn on **Show When Solo** (Party Frames page,
+or `/drf solo`) to keep your own frame up while you play alone.
+
+- Right-click it to unlock, move and resize it, like in a group.
+- The missing class buff marker shows on it too, so you see when your own buff runs out.
+
+### New: ask for mana
+Off by default. Turn on **Double-click your own frame to ask for mana** on the main options page.
+
+- In a group, double-click your own player, party or raid frame while low on mana and the group gets
+  "I need mana! 15% left (1234 / 8200)" in Instance, Raid or Party chat.
+- It only sends below the threshold you set on the same page (20% by default).
+- Inside dungeons the game hides your current mana from addons, so it sends a plain "I need mana!".
+- `/drf mana on`, `off`, `<percent>` or `test` (shows the message without sending it).
+
+### Party frame changes
+- **The party frame is the size of your group again**, like Blizzard's: a 2-player party takes the room
+  of 2, and the "Party" title sits over the players instead of over empty space.
+- **The unlock outline** covers the frames that are shown, not a full 5-player party or 40-player raid
+  (outside a raid, the raid outline still shows the full size as a placeholder).
+
+### Fixes
+- **Party pets** stay under their players after sorting.
+
+### Updating from 1.1.0
+- **Restart the game** after installing: 1.2.0 adds a new file, and `/reload` doesn't load new files.
+- **The Alignment option is gone.** It placed members left, centred or right in a frame with room for 5;
+  now that the frame is the size of your group, it isn't needed.
 
 ## 1.1.0 (2026-11-12)
 
