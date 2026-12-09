@@ -34,8 +34,8 @@ Dan's Raid Frames doesn't replace the default frames. It gives you one place to 
 1. Download **`DansRaidFrames-x.y.z.zip`** from the [latest release](https://github.com/MachineDan/Dans-Raid-Frames/releases/latest)
    (not the "Source code" downloads, and not **Code → Download ZIP**).
 2. Open the zip and drag the **`DansRaidFrames`** folder inside it into your AddOns folder, for example
-   `World of Warcraft\_retail_\Interface\AddOns\`. You should end up with `AddOns\DansRaidFrames\DansRaidFrames.toc`.
-3. Restart the game or type `/reload`.
+   `World of Warcraft\_forever_\Interface\AddOns\`. You should end up with `AddOns\DansRaidFrames\DansRaidFrames.toc`.
+3. Restart the game.
 
 Or install it through the CurseForge app, which does all of this for you.
 
@@ -81,7 +81,7 @@ While solo, turn on **Show When Solo** (Party Frames page, or `/drf solo`) and r
 
 ## Compatibility
 
-Developed and tested on the WoW **1.60** client.
+Made for the WoW Forever (**1.60**) client. No libraries.
 The `.toc` also lists Classic Era (1.15), Mists of Pandaria Classic (5.5) and Retail (12.1),
 which haven't been tested yet.
 
